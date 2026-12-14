@@ -30,6 +30,23 @@
   /* ▼ ここに Apps Script の「ウェブアプリのURL」（…/exec）を貼り付けてください ▼ */
   const APP_URL = 'https://script.google.com/macros/s/AKfycbxS5e6-gzG_jzheQMv4s9VmxJ9b7S_KLXXB-xm6IYlGsMHRPVLfeoMXVLTcXp4HNxVq/exec';
   /* ▲ ここまで ▲ */
+  /* iPhone対策：アプリのログイン情報をこのページ（入口）にも保存しておき、
+     アプリ側で消えてしまったときに渡す（毎回ログインを求められるのを防ぐ） */
+  (function () {
+    var KEYS = ['pw', 'cpw', 'user'];
+    var okOrigin = function (o) { return /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(o); };
+    var get = function (k) { try { return localStorage.getItem('kaapp_' + k); } catch (e) { return null; } };
+    var set = function (k, v) { try { if (v == null) localStorage.removeItem('kaapp_' + k); else localStorage.setItem('kaapp_' + k, String(v)); } catch (e) {} };
+    window.addEventListener('message', function (e) {
+      if (!okOrigin(e.origin) || !e.data || typeof e.data !== 'object') return;
+      if (e.data.type === 'ka-set' && e.data.vals) {
+        KEYS.forEach(function (k) { if (k in e.data.vals) set(k, e.data.vals[k]); });
+      } else if (e.data.type === 'ka-get' && e.source) {
+        var vals = {}; KEYS.forEach(function (k) { vals[k] = get(k); });
+        e.source.postMessage({ type: 'ka-data', vals: vals }, e.origin);
+      }
+    });
+  })();
   if (APP_URL.indexOf('ここにURL') >= 0) {
     const m = document.getElementById('msg');
     m.style.display = 'flex';
